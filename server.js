@@ -1,32 +1,3 @@
-// const express = require('express');
-// const cors = require('cors');
-// const cookieParser = require('cookie-parser');
-// const dotenv = require('dotenv');
-// dotenv.config();
-
-// require('./config/db');
-// const bootstrapAdmin = require('./utils/bootstrapAdmin');
-
-// const authRoutes = require('./routes/authRoutes');
-// const userRoutes = require('./routes/userRoutes');
-
-// const app = express();
-
-// const corsOrigin = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true;
-// app.use(cors({ origin: corsOrigin, credentials: true }));
-// app.use(express.json());
-// app.use(cookieParser());
-
-// app.use('/api/auth', authRoutes);
-// app.use('/api/user', userRoutes);
-
-// const port = process.env.PORT || 5000;
-// // Bootstrap admin user if configured
-// bootstrapAdmin();
-// app.listen(port, () => {
-//   console.log(`Server running on port ${port}`);
-// });
-
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -41,35 +12,42 @@ const userRoutes = require('./routes/userRoutes');
 
 const app = express();
 
-// ✅ Allow multiple CORS origins (split by comma)
-const corsOrigin = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',')
-  : true;
+// ✅ Allow frontend (Vercel + local)
+const allowedOrigins = [
+  'https://secureauth-frontend.vercel.app', // frontend on Vercel
+  'http://localhost:3000', // local dev
+];
 
+// ✅ CORS setup: allow credentials (cookies) + multiple origins
 app.use(
   cors({
-    origin: corsOrigin,
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
   })
 );
 
+// ✅ Middlewares
 app.use(express.json());
 app.use(cookieParser());
 
-// Routes
+// ✅ Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/user', userRoutes);
 
-// ✅ Bootstrap admin user if configured
+// ✅ Initialize default admin user if configured
 bootstrapAdmin();
 
-// ✅ Export app for Vercel serverless function
+// ✅ Export app for Vercel (serverless)
 module.exports = app;
 
-// ✅ Run locally only when not in production
+// ✅ Only start server locally
 if (process.env.NODE_ENV !== 'production') {
   const port = process.env.PORT || 5000;
-  app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-  });
+  app.listen(port, () => console.log(`Server running locally on port ${port}`));
 }
